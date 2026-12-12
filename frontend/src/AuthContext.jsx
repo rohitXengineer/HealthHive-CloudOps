@@ -13,61 +13,27 @@ function normalizeRole(raw) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null); // {id, name, email, role}
 
-  // Load user from localStorage on first render (so refresh keeps login)
   useEffect(() => {
-    const savedUser = localStorage.getItem("user");
-    if (savedUser) {
-      try {
-        const parsed = JSON.parse(savedUser);
-        parsed.role = normalizeRole(parsed.role);
-        setUser(parsed);
-      } catch (e) {
-        console.error("Failed to parse saved user from localStorage", e);
-        setUser(null);
-      }
-    }
+    let current = true;
+    const expire = () => { current = false; setUser(null); };
+    window.addEventListener("session-ended", expire);
+    api.get("/auth/me").then(({data}) => {if (current) setUser(data)}).catch(() => {});
+    return () => {current=false;window.removeEventListener("session-ended", expire)};
   }, []);
 
-  // 🔐 REAL LOGIN – calls Spring Boot backend /api/auth/login
-  // roleFromUI is still accepted (from dropdown), but the REAL role comes from backend
-  async function login(email, password, _roleFromUI) {
-    if (!email || !password) {
-      throw new Error("Email and password are required");
-    }
-
+  async function login(email,password) {
     try {
-      // Backend should return: { token, user: { id, name, email, role } }
-      const res = await api.post("/auth/login", { email, password });
-
-      const token = res.data?.token;
-      const returnedUser = res.data?.user;
-
-      if (!token || !returnedUser) {
-        throw new Error("Invalid response from server");
-      }
-
-      returnedUser.role = normalizeRole(returnedUser.role);
-
-      // Persist auth in localStorage
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(returnedUser));
-
-      setUser(returnedUser);
-      return returnedUser;
-    } catch (err) {
-      console.error("Login failed:", err);
-      // Try to extract backend error message if available
-      if (err.response?.data?.message) {
-        throw new Error(err.response.data.message);
-      }
-      throw new Error("Login failed. Please check your credentials.");
+      await api.post("/auth/login",new URLSearchParams({email,password}));
+      const {data}=await api.get("/auth/me");
+      setUser(data);
+    } catch {
+      throw new Error("Unable to sign in. Check your credentials or try again later.");
     }
   }
 
-  function logout() {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setUser(null);
+  async function logout(){
+    try {await api.post("/auth/logout");setUser(null)}
+    catch {window.alert("Sign-out could not be confirmed. Close this browser session.")}
   }
 
   function hasRole(role) {

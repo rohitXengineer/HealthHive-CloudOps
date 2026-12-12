@@ -24,20 +24,19 @@ function PatientForm({ onAdd, editRecord }) {
     setFormData((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     if (!formData.name.trim()) {
       alert("Patient Name is required!");
       return;
     }
-    if (!formData.age.trim()) {
+    if (!String(formData.age).trim()) {
       alert("Age is required!");
       return;
     }
 
-    onAdd(formData);
-    setFormData(emptyForm);
+    if (await onAdd(formData)) setFormData(emptyForm);
   }
 
   return (

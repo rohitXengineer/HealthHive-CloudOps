@@ -1,20 +1,19 @@
 // src/components/Login.jsx
 import { useState } from "react";
 import { useAuth } from "../AuthContext";
-import { ROLES } from "../rbacConstants";
+
 
 function Login() {
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState(ROLES.ADMIN); // default role
   const [error, setError] = useState("");
 
   async function handleSubmit(e) {
     e.preventDefault();
     try {
       setError("");
-      await login(email, password, role);
+      await login(email, password);
     } catch (err) {
       console.error(err);
       setError(err.message || "Login failed. Please try again.");
@@ -73,10 +72,7 @@ function Login() {
     transition: "border-color 0.15s, box-shadow 0.15s",
   };
 
-  const selectStyle = {
-    ...inputStyle,
-    backgroundColor: "white",
-  };
+
 
   const inputWrapperStyle = {
     display: "flex",
@@ -107,11 +103,7 @@ function Login() {
     padding: "6px 8px",
   };
 
-  const roleHintStyle = {
-    fontSize: "0.78rem",
-    color: "#6b7280",
-    marginTop: "2px",
-  };
+
 
   return (
     <div style={pageStyle}>
@@ -170,23 +162,6 @@ function Login() {
                 e.target.style.boxShadow = "none";
               }}
             />
-          </div>
-
-          <div style={inputWrapperStyle}>
-            <label style={labelStyle}>Role</label>
-            <select
-              style={selectStyle}
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-            >
-              <option value={ROLES.ADMIN}>Admin – Full Access</option>
-              <option value={ROLES.DOCTOR}>Doctor – Clinical Access</option>
-              <option value={ROLES.NURSE}>Nurse – Vitals & Updates</option>
-              <option value={ROLES.PATIENT}>Patient – Personal Records</option>
-            </select>
-            <span style={roleHintStyle}>
-              Choose how you want to access HEALTHHIVE.
-            </span>
           </div>
 
           <button type="submit" style={buttonStyle}>

@@ -1,4 +1,14 @@
-# HealthHive CloudOps
+# HealthHive | Private records prototype
+
+The root Dockerfile serves React and Spring Boot on the same origin. PostgreSQL stores records. Flyway applies migrations. One operator account uses a BCrypt hash supplied at deployment. Authentication uses an HTTP-only session cookie, CSRF tokens and a 20-minute idle timeout. A revision check rejects stale updates and deletes.
+
+Use **synthetic records only**. This prototype lacks individual staff provisioning, audit and retention controls, tested recovery procedures and a clinical privacy review. Do not send real patient information to this service.
+
+For local development export ADMIN_EMAIL, ADMIN_BCRYPT and DB_PASSWORD in the process environment and run docker compose -f compose.full.yml up --build. Supply a 60-character BCrypt hash, never plaintext. Single-quote dollar signs. The stack binds to 127.0.0.1:8085. The local override disables secure cookies for loopback HTTP only.
+
+The Render blueprint expects a dedicated PostgreSQL JDBC_URL, DB_USER, DB_PASSWORD, ADMIN_EMAIL and ADMIN_BCRYPT. Provide the database URL in jdbc:postgresql://host:5432/dbname format with appropriate TLS verification. Use HTTPS for the public endpoint. The GitHub Pages build remains a separate fictional demo.
+
+## Legacy frontend deployment
 
 Vite builds static assets, Nginx serves them on port 3000, and Docker Compose manages restart behavior, log rotation and HTTP health checks. The Spring backend is a separate project. Compose runs only the frontend.
 

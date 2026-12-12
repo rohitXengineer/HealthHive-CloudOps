@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8085:8085"]
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      ADMIN_BCRYPT: ${ADMIN_BCRYPT:?Set ADMIN_BCRYPT}
+      JDBC_URL: jdbc:postgresql://db:5432/records
+      DB_USER: records
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      COOKIE_SECURE: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: records
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes: ["records:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "records"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  records:

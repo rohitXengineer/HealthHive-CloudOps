@@ -24,7 +24,8 @@ function App() {
       // only load records after login
       fetchPatients();
     } else {
-      setRecords([]); // clear on logout
+      setRecords([]);
+      setEditIndex(null);
     }
   }, [user]);
 
@@ -35,7 +36,7 @@ function App() {
       const res = await api.get("/patients");
       setRecords(res.data || []);
     } catch (err) {
-      console.error(err);
+      
       setError("Failed to load patient records from server.");
     } finally {
       setLoading(false);
@@ -69,9 +70,10 @@ function App() {
         const res = await api.post("/patients", newRecord);
         setRecords((prev) => [...prev, res.data]);
       }
+      return true;
     } catch (err) {
-      console.error(err);
-      setError("Failed to save patient record.");
+      setError(err.response?.status===409?"Record changed. Reload before editing.":"Failed to save patient record.");
+      return false;
     }
   }
 
@@ -85,10 +87,12 @@ function App() {
         return;
       }
 
-      await api.delete(`/patients/${target.id}`);
+      if (!window.confirm("Delete this record?")) return;
+      await api.delete('/patients/'+target.id,{params:{revision:target.revision}});
+      setEditIndex(null);
       setRecords(records.filter((_, i) => i !== index));
     } catch (err) {
-      console.error(err);
+      
       setError("Failed to delete patient.");
     }
   }
