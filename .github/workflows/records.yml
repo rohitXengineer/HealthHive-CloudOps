@@ -17,6 +17,10 @@ jobs:
           export ADMIN_BCRYPT=$(python -c 'import bcrypt;print(bcrypt.hashpw(b"sample-test",bcrypt.gensalt()).decode())')
           export DB_PASSWORD=$(openssl rand -hex 24)
           docker compose -f compose.full.yml up -d --build --wait
-          curl --retry 20 --retry-connrefused --retry-delay 3 -fsS http://127.0.0.1:8085/health
+          for attempt in {1..40}; do
+            if curl --max-time 4 -fsS http://127.0.0.1:8085/health; then break; fi
+            if [ "$attempt" = 40 ]; then docker compose -f compose.full.yml logs app; exit 1; fi
+            sleep 3
+          done
           curl -fsS http://127.0.0.1:8085/ | grep 'id="root"'
           python scripts/smoke.py
