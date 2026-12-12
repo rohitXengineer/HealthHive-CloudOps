@@ -1,0 +1,20 @@
+name: Frontend smoke test
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: ['portfolio/**']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      HEALTHHIVE_IMAGE: healthhive:local
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t healthhive:local frontend
+      - run: docker compose up -d --wait --wait-timeout 120
+      - run: curl -fsS http://localhost:3000/ | grep 'id="root"'
+      - if: always()
+        run: docker compose down
